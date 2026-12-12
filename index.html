@@ -356,7 +356,7 @@
     const dividers = safeColors.length > 1
       ? safeColors.slice(1).map((_, i) => {
           const x = ((i + 1) * segWidth).toFixed(3);
-          return `<line x1="${x}" y1="0" x2="${x}" y2="35" stroke="rgba(15,23,42,0.45)" stroke-width="0.9"/>`;
+          return `<line x1="${x}" y1="0" x2="${x}" y2="35" stroke="rgba(15,23,42,0.5)" stroke-width="0.9"/>`;
         }).join('')
       : '';
 
@@ -486,7 +486,40 @@
       </div>`;
   }
 
+  function mergeDuplicateLocations(locs) {
+    const merged = [];
+    locs.forEach(loc => {
+      const normName = loc.name.toLowerCase();
+      const existing = merged.find(m =>
+        m.name.toLowerCase() === normName &&
+        map.distance([m.lat, m.lng], [loc.lat, loc.lng]) <= 15
+      );
+      if (!existing) {
+        merged.push({ ...loc, cats: [...loc.cats] });
+      } else {
+        loc.cats.forEach(c => {
+          if (!existing.cats.includes(c)) existing.cats.push(c);
+        });
+        existing.mustSee = existing.mustSee || loc.mustSee || existing.cats.includes(MUST_SEE);
+        existing.tier = existing.tier || loc.tier;
+        if (loc.type === "Requested") existing.type = "Requested";
+        if (!existing.address && loc.address) existing.address = loc.address;
+        if (!existing.neighborhood && loc.neighborhood) existing.neighborhood = loc.neighborhood;
+        if (!existing.tube && loc.tube) existing.tube = loc.tube;
+        if (!existing.setting && loc.setting) existing.setting = loc.setting;
+        if (!existing.ambiance && loc.ambiance) existing.ambiance = loc.ambiance;
+        if (!existing.reservations && loc.reservations) existing.reservations = loc.reservations;
+        if (!existing.hours && loc.hours) existing.hours = loc.hours;
+        if (!existing.bestTime && loc.bestTime) existing.bestTime = loc.bestTime;
+        if (!existing.worstTime && loc.worstTime) existing.worstTime = loc.worstTime;
+        if (!existing.specialty && loc.specialty) existing.specialty = loc.specialty;
+      }
+    });
+    return merged;
+  }
+
   function loadMarkers() {
+    const validLocs = [];
     safeRawLocations.forEach((raw, i) => {
       if (!raw || !raw.name || typeof raw.lat !== 'number' || typeof raw.lng !== 'number') {
         console.warn(`locations.js: entry #${i + 1} skipped (needs name, lat and lng as numbers):`, raw);
@@ -496,7 +529,12 @@
       if (loc.cats.length === 0) { console.warn(`locations.js: "${raw.name}" has no category (use cats: ["..."]).`); return; }
       loc.cats.forEach(c => { if (!safeCategoryColors[c]) console.warn(`locations.js: "${raw.name}" uses unknown category "${c}" (add it to categoryColors).`); });
       if (raw.type && raw.type !== "Requested" && raw.type !== "Suggested") console.warn(`locations.js: "${raw.name}" has type "${raw.type}"; use "Requested" or "Suggested".`);
+      validLocs.push(loc);
+    });
 
+    const combinedLocs = mergeDuplicateLocations(validLocs);
+
+    combinedLocs.forEach(loc => {
       const segmentCats = loc.cats.filter(c => c !== MUST_SEE);
       const colors = (segmentCats.length ? segmentCats : loc.cats).map(catColor);
       const m = L.marker([loc.lat, loc.lng], {
