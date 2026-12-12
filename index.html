@@ -268,7 +268,7 @@
     <div class="filter-type-group">
       <label class="filter-type-label"><input type="checkbox" id="chk-requested" checked onchange="filterMarkers(true)" /> Requested</label>
       <label class="filter-type-label"><input type="checkbox" id="chk-suggested" checked onchange="filterMarkers(true)" /> Suggested</label>
-      <label class="filter-type-label must-label"><input type="checkbox" id="chk-must" onchange="mustChanged()" /> ★ Must See</label>
+      <label class="filter-type-label must-label"><input type="checkbox" id="chk-must" onchange="filterMarkers(true)" /> ★ Must See</label>
       <label class="filter-type-label s-tier-label"><input type="checkbox" id="chk-s-tier" onchange="filterMarkers(true)" /> S-Tier</label>
       <label class="filter-type-label a-tier-label"><input type="checkbox" id="chk-a-tier" onchange="filterMarkers(true)" /> A-Tier</label>
     </div>
@@ -331,19 +331,25 @@
     return "";
   }
 
-  // Category colours are segmented across the pin whenever multiple categories apply.
-  // MUST SEE renders a gold star; S-Tier renders a gold "S"; A-Tier renders a gold "A".
+  // Category colours are split evenly into vertical segments across the pin for every
+  // category on the location. MUST SEE renders a gold star; S-Tier renders a gold "S";
+  // A-Tier renders a gold "A".
   function createPinIcon(colors, mustSee, tier) {
     const uid = ++pinSeq;
     const safeColors = (Array.isArray(colors) && colors.length) ? colors : ['#3b82f6'];
-    const w = 25 / safeColors.length;
+    const segWidth = 25 / safeColors.length;
     const bands = safeColors
-      .map((c, i) => `<rect x="${(i * w).toFixed(2)}" y="0" width="${(w + 0.5).toFixed(2)}" height="35" fill="${c}"/>`)
+      .map((c, i) => {
+        const x = i * segWidth;
+        const nextX = (i + 1) * segWidth;
+        const width = (i === safeColors.length - 1) ? (25 - x) : (nextX - x);
+        return `<rect x="${x.toFixed(3)}" y="0" width="${width.toFixed(3)}" height="35" fill="${c}" shape-rendering="crispEdges"/>`;
+      })
       .join('');
     const dividers = safeColors.length > 1
       ? safeColors.slice(1).map((_, i) => {
-          const x = ((i + 1) * w).toFixed(2);
-          return `<line x1="${x}" y1="0" x2="${x}" y2="35" stroke="rgba(15,23,42,0.35)" stroke-width="0.9"/>`;
+          const x = ((i + 1) * segWidth).toFixed(3);
+          return `<line x1="${x}" y1="0" x2="${x}" y2="35" stroke="rgba(15,23,42,0.45)" stroke-width="0.9"/>`;
         }).join('')
       : '';
 
@@ -381,8 +387,7 @@
       </defs>
       <g clip-path="url(#pc${uid})">${bands}${dividers}</g>
       <path d="${pinPath}" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-      ${starMarkup}
-      ${tierMarkup}
+      ${starMarkup}${tierMarkup}
     </svg>`;
 
     return L.divIcon({
@@ -456,7 +461,7 @@
   let userMarker = null;
 
   function detailRow(label, value, cls) {
-    return value ? `<div class="${cls || 'popup-row'}"><strong>${label}:</strong> ${escapeHTML(value)}</div>` : '';
+    return value ? `<div class="${cls || 'popup-row'}"><strong>${label}:</strong>${escapeHTML(value)}</div>` : '';
   }
 
   function hasAsterisk(loc) {
@@ -467,16 +472,11 @@
   function buildDetailsHTML(loc) {
     return `
       <div class="popup-details">
-        ${detailRow('Address', loc.address)}
-        ${detailRow('Neighborhood', loc.neighborhood)}
-        ${detailRow('Tube', loc.tube)}
-        ${detailRow('Setting', loc.setting)}
-        ${detailRow('Ambiance', loc.ambiance)}
-        ${detailRow('Reservations', loc.reservations)}
-        ${detailRow('Hours', loc.hours)}
-        ${detailRow('Best Days/Time', loc.bestTime)}
-        ${detailRow('Worst Days/Time', loc.worstTime)}
-        ${loc.specialty ? `<div class="detail-specialty"><strong>Specialty / Feature / Main Attraction:</strong><br>${escapeHTML(loc.specialty)}</div>` : ''}
+        ${detailRow('Address', loc.address)}${detailRow('Neighborhood', loc.neighborhood)}
+        ${detailRow('Tube', loc.tube)}${detailRow('Setting', loc.setting)}
+        ${detailRow('Ambiance', loc.ambiance)}${detailRow('Reservations', loc.reservations)}
+        ${detailRow('Hours', loc.hours)}${detailRow('Best Days/Time', loc.bestTime)}
+        ${detailRow('Worst Days/Time', loc.worstTime)}${loc.specialty ? `<div class="detail-specialty"><strong>Specialty / Feature / Main Attraction:</strong><br>${escapeHTML(loc.specialty)}</div>` : ''}
         ${loc.approxCoords ? '<div class="data-note">Map position is approximate*</div>' : ''}
         ${hasAsterisk(loc) ? '<div class="data-note">* Lower-confidence information \u2014 please verify before visiting.</div>' : ''}
       </div>`;
@@ -485,15 +485,11 @@
   function loadMarkers() {
     rawLocations.forEach((raw, i) => {
       if (!raw || !raw.name || typeof raw.lat !== 'number' || typeof raw.lng !== 'number') {
-        console.warn(`locations.js: entry #${i + 1} skipped (needs name, lat and lng as numbers):`, raw);
-        return;
-      }
-      const loc = getFormattedLoc(raw);
-      if (loc.cats.length === 0) { console.warn(`locations.js: "${raw.name}" has no category (use cats: ["..."]).`); return; }
-      loc.cats.forEach(c => { if (!categoryColors[c]) console.warn(`locations.js: "${raw.name}" uses unknown category "${c}" (add it to categoryColors).`); });
-      if (raw.type && raw.type !== "Requested" && raw.type !== "Suggested") console.warn(`locations.js: "${raw.name}" has type "${raw.type}"; use "Requested" or "Suggested".`);
+        console.warn(`locations.js: entry #${i + 1} skipped (needs name, lat and lng as numbers):`, raw); return; } const loc = getFormattedLoc(raw); if (loc.cats.length === 0) { console.warn(`locations.js: "${raw.name}" has no category (use cats: ["..."]).`); return; }
+      loc.cats.forEach(c => { if (!categoryColors[c]) console.warn(`locations.js: "${raw.name}" uses unknown category "${c}" (add it to categoryColors).`); }); if (raw.type && raw.type !== "Requested" && raw.type !== "Suggested") console.warn(`locations.js: "${raw.name}" has type "${raw.type}"; use "Requested" or "Suggested".`);
 
-      const colors = loc.cats.map(catColor);
+      const segmentCats = loc.cats.filter(c => c !== MUST_SEE);
+      const colors = (segmentCats.length ? segmentCats : loc.cats).map(catColor);
       const m = L.marker([loc.lat, loc.lng], {
         icon: createPinIcon(colors, loc.mustSee, loc.tier),
         zIndexOffset: getPinZIndexOffset(loc)
@@ -506,15 +502,13 @@
         <div class="popup-title-container">
           <div class="popup-title">${escapeHTML(loc.name)}</div>
           <span class="badge-container">
-            ${tierBadgeHTML(loc.tier)}
-            ${loc.mustSee ? '<span class="sidebar-badge badge-must">\u2605 Must See</span>' : ''}
+            ${tierBadgeHTML(loc.tier)}${loc.mustSee ? '<span class="sidebar-badge badge-must">\u2605 Must See</span>' : ''}
             <span class="sidebar-badge ${typeBadgeClass}">${escapeHTML(loc.type)}</span>
           </span>
         </div>
-        <div class="popup-cats">${catLine}</div>
-        ${buildDetailsHTML(loc)}
+        <div class="popup-cats">${catLine}</div>${buildDetailsHTML(loc)}
         <div class="popup-link">
-          <a href="https://www.google.com/maps/dir/?api=1&destination=${loc.lat}%2C${loc.lng}&travelmode=walking" target="_blank" rel="noopener">
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${loc.lat}\%2C${loc.lng}&travelmode=walking" target="_blank" rel="noopener">
             \ud83d\uddfa\ufe0f Open Directions in Google Maps
           </a>
         </div>
@@ -574,335 +568,4 @@
 
     const d = item.data;
     const typeBadgeClass = d.type === "Suggested" ? "badge-suggested" : "badge-requested";
-    const chips = d.cats.map(c => `<span class="cat-chip"><i style="background:${catColor(c)}"></i>${escapeHTML(c)}</span>`).join('');
-    const sub = [d.neighborhood ? `\ud83d\udccd ${escapeHTML(d.neighborhood)}` : '', d.tube ? `\ud83d\ude87 ${escapeHTML(d.tube)}` : ''].filter(Boolean).join(' | ');
-
-    li.innerHTML = `
-      <div class="sidebar-title">${escapeHTML(d.name)}</div>
-      ${sub ? `<div class="sidebar-sub">${sub}</div>` : ''}
-      <div class="cat-chips">${chips}</div>
-      <div class="badge-container">
-        ${tierBadgeHTML(d.tier)}
-        ${d.mustSee ? '<span class="sidebar-badge badge-must">\u2605 Must See</span>' : ''}
-        <span class="sidebar-badge ${typeBadgeClass}">${escapeHTML(d.type)}</span>
-      </div>
-      <div class="sidebar-detail">
-        ${detailRow('Address', d.address, 'detail-row')}
-        ${detailRow('Setting', d.setting, 'detail-row')}
-        ${detailRow('Ambiance', d.ambiance, 'detail-row')}
-        ${detailRow('Reservations', d.reservations, 'detail-row')}
-        ${detailRow('Hours', d.hours, 'detail-row')}
-        ${detailRow('Best', d.bestTime, 'detail-row')}
-        ${detailRow('Worst', d.worstTime, 'detail-row')}
-        ${d.specialty ? `<div class="detail-specialty"><strong>Specialty / Feature:</strong><br>${escapeHTML(d.specialty)}</div>` : ''}
-        ${hasAsterisk(d) ? '<div class="data-note">* Lower-confidence information \u2014 verify before visiting.</div>' : ''}
-      </div>
-    `;
-
-    li.querySelector('.sidebar-title').style.cursor = 'pointer';
-    li.querySelector('.sidebar-title').addEventListener('click', (event) => {
-      event.stopPropagation();
-      map.setView([item.data.lat, item.data.lng], 16);
-      item.marker.openPopup();
-    });
-    return li;
-  }
-
-  function updateSidebar(visibleItems) {
-    const listEl = document.getElementById('sidebar-list');
-    const countEl = document.getElementById('location-count');
-    listEl.innerHTML = '';
-    countEl.textContent = visibleItems.length;
-
-    const groups = new Map();
-    categoryOrder().forEach(cat => groups.set(cat, []));
-    const selectedCategory = document.getElementById('category-select').value;
-    visibleItems.forEach(item => {
-      const categoriesForSidebar = selectedCategory !== 'ALL'
-        ? [selectedCategory]
-        : item.data.cats;
-      categoriesForSidebar.forEach(c => {
-        if (!groups.has(c)) groups.set(c, []);
-        groups.get(c).push(item);
-      });
-    });
-
-    groups.forEach((items, cat) => {
-      if (items.length === 0) return;
-
-      const color = (categoryColors[cat] && categoryColors[cat].color) || '#3b82f6';
-      const isOpen = openCats.has(cat);
-
-      const group = document.createElement('li');
-      group.className = 'cat-group' + (isOpen ? ' open' : '');
-      group.dataset.cat = cat;
-
-      const header = document.createElement('div');
-      header.className = 'cat-header';
-      header.setAttribute('role', 'group');
-      header.setAttribute('aria-label', `${cat} category controls`);
-      header.setAttribute('aria-expanded', String(isOpen));
-      header.style.setProperty('--cat-color', color);
-      const activeCat = document.getElementById('category-select').value === cat;
-      header.innerHTML = `
-        <button type="button" class="cat-expand-button" aria-label="${isOpen ? 'Collapse' : 'Expand'} ${escapeHTML(cat)}" aria-expanded="${isOpen}">▶</button>
-        <span class="cat-dot" style="background:${color}"></span>
-        <button type="button" class="cat-filter-button" aria-pressed="${activeCat}">${escapeHTML(cat)}</button>
-        <span class="cat-count">${items.length}</span>`;
-      if (activeCat) header.classList.add('active-category');
-      const expandButton = header.querySelector('.cat-expand-button');
-      expandButton.onclick = (event) => {
-        event.stopPropagation();
-        const nowOpen = !group.classList.contains('open');
-        group.classList.toggle('open', nowOpen);
-        expandButton.setAttribute('aria-expanded', String(nowOpen));
-        expandButton.setAttribute('aria-label', `${nowOpen ? 'Collapse' : 'Expand'} ${cat}`);
-        if (autoExpanding()) { nowOpen ? filterClosed.delete(cat) : filterClosed.add(cat); }
-        else                 { nowOpen ? openCats.add(cat)       : openCats.delete(cat); }
-      };
-      header.querySelector('.cat-filter-button').onclick = (event) => {
-        event.stopPropagation();
-        const sel = document.getElementById('category-select');
-        sel.value = cat;
-        const mustBox = document.getElementById('chk-must');
-        mustBox.checked = cat === MUST_SEE;
-        filterMarkers();
-      };
-
-      const body = document.createElement('ul');
-      body.className = 'cat-body';
-      items.forEach(item => body.appendChild(buildSidebarItem(item)));
-
-      group.appendChild(header);
-      group.appendChild(body);
-      listEl.appendChild(group);
-    });
-  }
-
-  function filterMarkers(collapse) {
-    filterClosed.clear();
-    suspendAutoExpand = (collapse === true);
-    if (collapse === true) openCats.clear();
-    const searchVal = document.getElementById('search-box').value.trim().toLowerCase();
-    const catVal = document.getElementById('category-select').value;
-    const showRequested = document.getElementById('chk-requested').checked;
-    const showSuggested = document.getElementById('chk-suggested').checked;
-    const mustOnly = document.getElementById('chk-must').checked;
-    const showSTier = document.getElementById('chk-s-tier').checked;
-    const showATier = document.getElementById('chk-a-tier').checked;
-    const anyTierSelected = showSTier || showATier;
-
-    const visibleItems = [];
-
-    markerStore.forEach(item => {
-      const d = item.data;
-      const searchable = [
-        d.name, d.tier || '', d.cats.join(' '), d.type, d.neighborhood, d.tube, d.address,
-        d.setting, d.ambiance, d.reservations, d.hours, d.bestTime, d.worstTime, d.specialty
-      ].join(" ").toLowerCase();
-
-      const matchesSearch = !searchVal || searchable.includes(searchVal);
-      const matchesCat = catVal === 'ALL' || d.cats.includes(catVal);
-      const matchesMust = !mustOnly || d.mustSee;
-      const matchesType =
-        (d.type === 'Requested' && showRequested) ||
-        (d.type === 'Suggested' && showSuggested);
-      const matchesTier =
-        !anyTierSelected ||
-        (showSTier && d.tier === 'S-Tier') ||
-        (showATier && d.tier === 'A-Tier');
-
-      if (matchesSearch && matchesCat && matchesMust && matchesType && matchesTier) {
-        if (!map.hasLayer(item.marker)) map.addLayer(item.marker);
-        item.marker.setZIndexOffset(getPinZIndexOffset(d));
-        visibleItems.push(item);
-      } else if (map.hasLayer(item.marker)) {
-        map.removeLayer(item.marker);
-      }
-    });
-
-    updateSidebar(visibleItems);
-  }
-
-  function mustChanged() {
-    const sel = document.getElementById('category-select');
-    const on = document.getElementById('chk-must').checked;
-    if (on && sel.value === 'ALL') sel.value = MUST_SEE;
-    if (!on && sel.value === MUST_SEE) sel.value = 'ALL';
-    filterMarkers(true);
-  }
-
-  function catChanged() {
-    const sel = document.getElementById('category-select');
-    const box = document.getElementById('chk-must');
-    if (sel.value === MUST_SEE) box.checked = true;
-    else if (sel.value === 'ALL') box.checked = false;
-    filterMarkers();
-  }
-
-  function resetFilters() {
-    document.getElementById('search-box').value = '';
-    document.getElementById('category-select').value = 'ALL';
-    document.getElementById('chk-requested').checked = true;
-    document.getElementById('chk-suggested').checked = true;
-    document.getElementById('chk-must').checked = false;
-    document.getElementById('chk-s-tier').checked = false;
-    document.getElementById('chk-a-tier').checked = false;
-    filterMarkers();
-
-    if (userMarker) {
-      map.removeLayer(userMarker);
-      userMarker = null;
-    }
-
-    setInitialMapPosition(HOTEL_CENTER);
-  }
-
-  function locateUser() {
-    if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser.");
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const uLat = pos.coords.latitude;
-        const uLng = pos.coords.longitude;
-
-        if (userMarker) map.removeLayer(userMarker);
-
-        userMarker = L.circleMarker([uLat, uLng], {
-          radius: 9,
-          fillColor: '#2563eb',
-          color: '#ffffff',
-          weight: 3,
-          opacity: 1,
-          fillOpacity: 0.9
-        }).addTo(map).bindPopup("<b>You Are Here</b>").openPopup();
-
-        let closest = null;
-        let minDistance = Infinity;
-
-        markerStore.forEach(item => {
-          if (map.hasLayer(item.marker)) {
-            const loc = item.data;
-            const dist = map.distance([uLat, uLng], [loc.lat, loc.lng]);
-            if (dist < minDistance) {
-              minDistance = dist;
-              closest = loc;
-            }
-          }
-        });
-
-        if (closest) {
-          map.setView([uLat, uLng], 15);
-          alert(`Nearest visible spot is "${closest.name}" (${Math.round(minDistance)} meters away).`);
-        } else {
-          map.setView([uLat, uLng], 14);
-        }
-      },
-      () => alert("Unable to retrieve your current location. Please check GPS permissions.")
-    );
-  }
-
-  // ----- About dialog -----
-  function formatRevisionDate(s) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
-    if (!m) return s || 'Unknown';
-    return new Date(+m[1], +m[2] - 1, +m[3])
-      .toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-  }
-  function showAbout() {
-    document.getElementById('about-date').textContent =
-      formatRevisionDate(typeof LAST_REVISED !== 'undefined' ? LAST_REVISED : '');
-    document.getElementById('about-count').textContent = markerStore.length;
-    document.getElementById('about-overlay').classList.add('show');
-  }
-  function hideAbout() {
-    document.getElementById('about-overlay').classList.remove('show');
-  }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideAbout(); });
-
-  // Draggable divider: adjusts sidebar width on desktop/landscape and height in portrait.
-  (function setupResizablePanels() {
-    const handle = document.getElementById('resize-handle');
-    const sidebar = document.getElementById('sidebar');
-    const workspace = document.getElementById('main-content');
-    if (!handle || !sidebar || !workspace) return;
-    let dragging = false;
-    const isPortraitPhone = () => window.matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
-    handle.addEventListener('pointerdown', e => {
-      dragging = true;
-      handle.classList.add('dragging');
-      handle.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    handle.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      const rect = workspace.getBoundingClientRect();
-      if (isPortraitPhone()) {
-        const h = Math.max(90, Math.min(rect.height - 100, rect.bottom - e.clientY));
-        sidebar.style.flexBasis = `${h}px`;
-      } else {
-        const w = Math.max(170, Math.min(rect.width * 0.65, e.clientX - rect.left));
-        sidebar.style.flexBasis = `${w}px`;
-      }
-      map.invalidateSize({ pan:false });
-    });
-    const stop = () => { dragging = false; handle.classList.remove('dragging'); };
-    handle.addEventListener('pointerup', stop);
-    handle.addEventListener('pointercancel', stop);
-    handle.addEventListener('keydown', e => {
-      if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
-      e.preventDefault();
-      if (isPortraitPhone()) {
-        const current = sidebar.getBoundingClientRect().height;
-        sidebar.style.flexBasis = `${Math.max(90, current + (e.key === 'ArrowUp' ? 25 : e.key === 'ArrowDown' ? -25 : 0))}px`;
-      } else {
-        const current = sidebar.getBoundingClientRect().width;
-        sidebar.style.flexBasis = `${Math.max(170, current + (e.key === 'ArrowRight' ? 25 : e.key === 'ArrowLeft' ? -25 : 0))}px`;
-      }
-      map.invalidateSize({ pan:false });
-    });
-    window.addEventListener('resize', () => map.invalidateSize({ pan:false }));
-  })();
-
-  function isWithinUK(lat, lng) {
-    const inGreatBritain = lat >= 49.8 && lat <= 59.5 && lng >= -6.5 && lng <= 1.9;
-    const inNorthernIreland = lat >= 54.0 && lat <= 55.35 && lng >= -8.2 && lng <= -5.3;
-    return inGreatBritain || inNorthernIreland;
-  }
-
-  function calculateInitialZoom(center) {
-    const distances = markerStore.map(x => map.distance(center, [x.data.lat, x.data.lng])).sort((a,b) => a-b);
-    if (!distances.length) return 14;
-    const radius70 = distances[Math.min(distances.length - 1, Math.floor((distances.length - 1) * 0.70))];
-    const rect = document.getElementById('map').getBoundingClientRect();
-    const usableRadiusPx = Math.max(150, Math.min(rect.width, rect.height) * 0.42);
-    const metersPerPixelAtZoom0 = 156543.03392 * Math.cos(center[0] * Math.PI / 180);
-    const rawZoom = Math.log2((usableRadiusPx * metersPerPixelAtZoom0) / Math.max(radius70, 250));
-    return Math.max(12, Math.min(16, Math.floor(rawZoom)));
-  }
-
-  function setInitialMapPosition(center) {
-    const zoom = calculateInitialZoom(center);
-    map.setView(center, Math.max(14, zoom), { animate:false });
-    setTimeout(() => map.invalidateSize({ pan:false }), 100);
-  }
-
-  function initializeMapPosition() {
-    setInitialMapPosition(HOTEL_CENTER);
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(pos => {
-      const point = [pos.coords.latitude, pos.coords.longitude];
-      if (isWithinUK(point[0], point[1])) setInitialMapPosition(point);
-      else setInitialMapPosition(HOTEL_CENTER);
-    }, () => setInitialMapPosition(HOTEL_CENTER), { enableHighAccuracy:false, timeout:7000, maximumAge:300000 });
-  }
-
-  populateCategorySelect();
-  loadMarkers();
-  initializeMapPosition();
-</script>
-</body>
-</html>
+    const chips = d.cats.map(c => `<span class="cat-
