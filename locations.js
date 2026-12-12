@@ -23,7 +23,7 @@
 // =====================================================================
 
 // Update this whenever you change the code or the data (YYYY-MM-DD).
-const LAST_REVISED = "2026-11-24";
+const LAST_REVISED = "2026-12-12";
 
 // Category colours. Order here = order in the dropdown and sidebar.
 const categoryColors = {
