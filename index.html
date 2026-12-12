@@ -316,33 +316,82 @@
     return null;
   }
 
+  // Stacking order on the map (highest to lowest):
+  // Must See -> S-Tier -> A-Tier -> Regular pins
+  function getPinZIndexOffset(loc) {
+    if (loc.mustSee) return 4000;
+    if (loc.tier === "S-Tier") return 3000;
+    if (loc.tier === "A-Tier") return 2000;
+    return 1000;
+  }
+
   function tierBadgeHTML(tier) {
     if (tier === "S-Tier") return '<span class="sidebar-badge badge-s-tier">S-Tier</span>';
     if (tier === "A-Tier") return '<span class="sidebar-badge badge-a-tier">A-Tier</span>';
     return "";
   }
 
-  // Category colours remain segmented inside the pin. The independent Must See star
-  // is a prominent dimensional gold overlay and never becomes a category segment.
-  function createPinIcon(colors, mustSee) {
+  // Category colours are segmented across the pin whenever multiple categories apply.
+  // MUST SEE renders a gold star; S-Tier renders a gold "S"; A-Tier renders a gold "A".
+  function createPinIcon(colors, mustSee, tier) {
     const uid = ++pinSeq;
-    const w = 25 / colors.length;
-    const bands = colors.map((c, i) => `<rect x="${(i * w).toFixed(2)}" y="0" width="${(w + 0.4).toFixed(2)}" height="35" fill="${c}"/>`).join('');
+    const safeColors = (Array.isArray(colors) && colors.length) ? colors : ['#3b82f6'];
+    const w = 25 / safeColors.length;
+    const bands = safeColors
+      .map((c, i) => `<rect x="${(i * w).toFixed(2)}" y="0" width="${(w + 0.5).toFixed(2)}" height="35" fill="${c}"/>`)
+      .join('');
+    const dividers = safeColors.length > 1
+      ? safeColors.slice(1).map((_, i) => {
+          const x = ((i + 1) * w).toFixed(2);
+          return `<line x1="${x}" y1="0" x2="${x}" y2="35" stroke="rgba(15,23,42,0.35)" stroke-width="0.9"/>`;
+        }).join('')
+      : '';
+
     const pinPath = "M12.5 0C5.596 0 0 5.596 0 12.5C0 21.875 12.5 35 12.5 35C12.5 35 25 21.875 25 12.5C25 5.596 19.404 0 12.5 0Z";
-    const star = mustSee ? `<g transform="translate(12.5 13) scale(1.16)" filter="url(#starShadow${uid})">
-      <path d="M0,-8.1 L2.35,-2.65 L6.9,-2.15 L3.15,1.55 L4.25,6.3 L0,4.45 L-4.25,6.3 L-3.15,1.55 L-6.9,-2.15 L-2.35,-2.65 Z" fill="url(#goldStar${uid})" stroke="#4a2600" stroke-width="1.35" stroke-linejoin="round"/>
-      <path d="M0,-6.4 L1.65,-2.1 L4.9,-1.75 L2.2,1.0 L3.1,4.55 L0,3.05 L-3.1,4.55 L-2.2,1.0 L-4.9,-1.75 L-1.65,-2.1 Z" fill="none" stroke="#ffffff" stroke-width=".8" opacity="1"/>
-      <path d="M-1.5,-5.3 L0,-7 L1.4,-3.2 L-1,-2.8 Z" fill="#ffffff" opacity="1"/>
-    </g>` : '';
+    const tierLetter = tier === "S-Tier" ? "S" : (tier === "A-Tier" ? "A" : null);
+
+    let starMarkup = '';
+    if (mustSee) {
+      const starTransform = tierLetter ? "translate(12.5 8.6) scale(0.76)" : "translate(12.5 13) scale(1.14)";
+      starMarkup = `<g transform="${starTransform}" filter="url(#goldOverlay${uid})">
+        <path d="M0,-8.1 L2.35,-2.65 L6.9,-2.15 L3.15,1.55 L4.25,6.3 L0,4.45 L-4.25,6.3 L-3.15,1.55 L-6.9,-2.15 L-2.35,-2.65 Z" fill="url(#goldGrad${uid})" stroke="#4a2600" stroke-width="1.35" stroke-linejoin="round"/>
+        <path d="M0,-6.4 L1.65,-2.1 L4.9,-1.75 L2.2,1.0 L3.1,4.55 L0,3.05 L-3.1,4.55 L-2.2,1.0 L-4.9,-1.75 L-1.65,-2.1 Z" fill="none" stroke="#ffffff" stroke-width=".75" opacity="0.9"/>
+      </g>`;
+    }
+
+    let tierMarkup = '';
+    if (tierLetter) {
+      const letterY = mustSee ? 19.8 : 17.5;
+      const letterSize = mustSee ? 11.5 : 14.5;
+      tierMarkup = `<text x="12.5" y="${letterY}" text-anchor="middle" dominant-baseline="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="${letterSize}" font-weight="900" fill="url(#goldGrad${uid})" stroke="#3b1e00" stroke-width="2.2" paint-order="stroke fill" filter="url(#goldOverlay${uid})">${tierLetter}</text>`;
+    }
+
     const svg = `<svg width="39" height="43" viewBox="-3 -3 39 43" xmlns="http://www.w3.org/2000/svg">
-      <defs><clipPath id="pc${uid}"><path d="${pinPath}"/></clipPath>
-      <linearGradient id="goldStar${uid}" x1="0" y1="-1" x2=".65" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#fff98a"/><stop offset=".52" stop-color="#ffdf24"/><stop offset=".78" stop-color="#ffad00"/><stop offset="1" stop-color="#e87900"/></linearGradient>
-      <filter id="starShadow${uid}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.35" result="blur"/><feOffset dy=".8" result="offset"/><feFlood flood-color="#fff36a" flood-opacity=".9" result="glowColor"/><feComposite in="glowColor" in2="SourceAlpha" operator="in" result="glow"/><feMerge><feMergeNode in="blur"/><feMergeNode in="glow"/><feMergeNode in="offset"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <g clip-path="url(#pc${uid})">${bands}</g>
+      <defs>
+        <clipPath id="pc${uid}"><path d="${pinPath}"/></clipPath>
+        <linearGradient id="goldGrad${uid}" x1="0" y1="0" x2="0.65" y2="1" gradientUnits="objectBoundingBox">
+          <stop offset="0" stop-color="#fffdf0"/>
+          <stop offset=".25" stop-color="#ffe866"/>
+          <stop offset=".6" stop-color="#f5b800"/>
+          <stop offset="1" stop-color="#d97706"/>
+        </linearGradient>
+        <filter id="goldOverlay${uid}" x="-45%" y="-45%" width="190%" height="190%">
+          <feDropShadow dx="0" dy="0.8" stdDeviation="0.9" flood-color="#0f172a" flood-opacity="0.75"/>
+        </filter>
+      </defs>
+      <g clip-path="url(#pc${uid})">${bands}${dividers}</g>
       <path d="${pinPath}" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-      ${star}
+      ${starMarkup}
+      ${tierMarkup}
     </svg>`;
-    return L.divIcon({ className:'custom-svg-pin', html:svg, iconSize:[39,43], iconAnchor:[12.5,40], popupAnchor:[0,-36] });
+
+    return L.divIcon({
+      className: 'custom-svg-pin',
+      html: svg,
+      iconSize: [39, 43],
+      iconAnchor: [12.5, 40],
+      popupAnchor: [0, -36]
+    });
   }
 
   // Initialize Map
@@ -445,7 +494,10 @@
       if (raw.type && raw.type !== "Requested" && raw.type !== "Suggested") console.warn(`locations.js: "${raw.name}" has type "${raw.type}"; use "Requested" or "Suggested".`);
 
       const colors = loc.cats.map(catColor);
-      const m = L.marker([loc.lat, loc.lng], { icon: createPinIcon(colors, loc.mustSee) }).addTo(map);
+      const m = L.marker([loc.lat, loc.lng], {
+        icon: createPinIcon(colors, loc.mustSee, loc.tier),
+        zIndexOffset: getPinZIndexOffset(loc)
+      }).addTo(map);
 
       const typeBadgeClass = loc.type === "Suggested" ? "badge-suggested" : "badge-requested";
       const catLine = loc.cats.map(c => `<span style="color:${catColor(c)}">${escapeHTML(c)}</span>`).join(' \u2022 ');
@@ -662,6 +714,7 @@
 
       if (matchesSearch && matchesCat && matchesMust && matchesType && matchesTier) {
         if (!map.hasLayer(item.marker)) map.addLayer(item.marker);
+        item.marker.setZIndexOffset(getPinZIndexOffset(d));
         visibleItems.push(item);
       } else if (map.hasLayer(item.marker)) {
         map.removeLayer(item.marker);
