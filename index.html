@@ -23,7 +23,7 @@
     #category-select { min-width:0; max-width: min(48vw, 300px); padding:8px 10px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:14px; }
     .about-icon { width:36px; height:36px; padding:0; flex:0 0 36px; font-size:22px; line-height:1; border-radius:50%; }
 
-    /* Type Filter Checkboxes */
+    /* Type & Tier Filter Checkboxes */
     .filter-type-group {
       display: flex;
       align-items: center;
@@ -33,6 +33,7 @@
       border-radius: 6px;
       border: 1px solid #475569;
       font-size: 13px;
+      flex-wrap: wrap;
     }
     .filter-type-label {
       display: flex;
@@ -75,7 +76,7 @@
     #map { flex:1 1 auto; width:0; min-width:0; height:100%; }
     #sidebar-list { list-style: none; }
     .sidebar-item {
-      padding: 12px 16px;
+      padding: 12px 14px;
       border-bottom: 1px solid #e2e8f0;
       cursor: pointer;
       transition: background 0.15s ease;
@@ -83,7 +84,7 @@
     .sidebar-item:hover { background: #e2e8f0; }
     .sidebar-title { font-size: 14px; font-weight: 600; color: #0f172a; margin-bottom: 4px; }
     .sidebar-sub { font-size: 12px; color: #64748b; margin-bottom: 6px; }
-    .badge-container { display: flex; gap: 6px; align-items: center; }
+    .badge-container { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .sidebar-badge {
       display: inline-block;
       font-size: 10px;
@@ -95,8 +96,9 @@
     }
     .badge-requested { background-color: #475569; }
     .badge-suggested { background-color: #0284c7; }
-
-    #map { flex: 1; width: 100%; height: 100%; }
+    .badge-must { background-color: #D4AF37; color: #1e293b; }
+    .badge-s-tier { background-color: #f59e0b; color: #0f172a; }
+    .badge-a-tier { background-color: #1d4ed8; color: #ffffff; }
 
     /* SVG Pin Styling */
     .custom-svg-pin { background: transparent; border: none; }
@@ -106,15 +108,12 @@
     .leaflet-popup-content-wrapper { border-radius: 8px; padding: 4px; max-width: 310px; }
     .popup-title-container { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; gap: 8px; }
     .popup-title { font-weight: 700; font-size: 15px; color: #0f172a; }
-    .popup-cat { font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
     .popup-row { font-size: 12px; color: #334155; margin-bottom: 4px; line-height: 1.4; }
     .popup-row strong { color: #0f172a; }
     .popup-link { margin-top: 8px; font-size: 12px; font-weight: 600; }
     .popup-link a { color: #2563eb; text-decoration: none; }
 
-
     /* Enriched Location Details */
-    .sidebar-item { padding: 12px 14px; }
     .sidebar-detail {
       display: none;
       margin-top: 9px;
@@ -143,14 +142,6 @@
       overflow-y: auto;
       padding-right: 3px;
     }
-    .popup-section-label {
-      margin: 8px 0 4px;
-      font-size: 10px;
-      font-weight: 800;
-      color: #64748b;
-      text-transform: uppercase;
-      letter-spacing: .45px;
-    }
     .data-note {
       font-size: 10px;
       color: #64748b;
@@ -162,7 +153,7 @@
     .btn-secondary:active { background: #334155; }
 
     /* Grouped sidebar */
-    #sidebar-list, .cat-body { list-style: none; }
+    .cat-body { list-style: none; }
     .cat-group { border-bottom: 1px solid #e2e8f0; }
     .cat-header {
       width: 100%;
@@ -189,10 +180,7 @@
     .cat-group[data-cat="MUST SEE"] .cat-filter-button { color:#e6a000; font-weight:900; }
     .cat-group[data-cat="MUST SEE"] .cat-filter-button:hover { color:#ffbd00; }
     .cat-expand-button:focus-visible, .cat-filter-button:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
-    .cat-chevron { font-size: 10px; color: #64748b; transition: transform 0.15s ease; width: 10px; }
-    .cat-group.open .cat-chevron { transform: rotate(90deg); }
     .cat-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-    .cat-name { flex: 1; }
     .cat-count {
       font-size: 11px; font-weight: 700; color: #475569;
       background: #e2e8f0; border-radius: 10px; padding: 1px 8px;
@@ -215,14 +203,17 @@
     .about-row { font-size: 14px; margin-bottom: 8px; color: #334155; }
     #about-card .btn { margin-top: 8px; }
 
-    /* Multi-category chips, Must See badge, confidence note */
-    .badge-must { background-color: #D4AF37; color: #1e293b; }
+    /* Multi-category chips */
     .cat-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
     .cat-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: #334155; background: #e2e8f0; border-radius: 10px; padding: 1px 7px; }
     .cat-chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
     .popup-cats { font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; line-height: 1.5; }
     .filter-type-label.must-label { color: #fcd34d; }
     .filter-type-label.must-label input { accent-color: #D4AF37; }
+    .filter-type-label.s-tier-label { color: #fbbf24; }
+    .filter-type-label.s-tier-label input { accent-color: #f59e0b; }
+    .filter-type-label.a-tier-label { color: #93c5fd; }
+    .filter-type-label.a-tier-label input { accent-color: #3b82f6; }
 
     /* Phone portrait: map above a vertically resizable bottom list. */
     @media (max-width: 700px) and (orientation: portrait) {
@@ -278,6 +269,8 @@
       <label class="filter-type-label"><input type="checkbox" id="chk-requested" checked onchange="filterMarkers(true)" /> Requested</label>
       <label class="filter-type-label"><input type="checkbox" id="chk-suggested" checked onchange="filterMarkers(true)" /> Suggested</label>
       <label class="filter-type-label must-label"><input type="checkbox" id="chk-must" onchange="mustChanged()" /> ★ Must See</label>
+      <label class="filter-type-label s-tier-label"><input type="checkbox" id="chk-s-tier" onchange="filterMarkers(true)" /> S-Tier</label>
+      <label class="filter-type-label a-tier-label"><input type="checkbox" id="chk-a-tier" onchange="filterMarkers(true)" /> A-Tier</label>
     </div>
   </div>
   <div id="main-content">
@@ -313,9 +306,21 @@
 <script src="locations.js"></script>
 
 <script>
-
   const MUST_SEE = "MUST SEE";
   let pinSeq = 0;
+
+  function detectTier(name) {
+    const clean = String(name || "").trim();
+    if (/\s*-\s*S-Tier\b/i.test(clean)) return "S-Tier";
+    if (/\s*-\s*A-Tier\b/i.test(clean)) return "A-Tier";
+    return null;
+  }
+
+  function tierBadgeHTML(tier) {
+    if (tier === "S-Tier") return '<span class="sidebar-badge badge-s-tier">S-Tier</span>';
+    if (tier === "A-Tier") return '<span class="sidebar-badge badge-a-tier">A-Tier</span>';
+    return "";
+  }
 
   // Category colours remain segmented inside the pin. The independent Must See star
   // is a prominent dimensional gold overlay and never becomes a category segment.
@@ -344,8 +349,6 @@
   const HOTEL_CENTER = [51.5101, -0.1265]; // St Martins Lane Hotel, Covent Garden
   const map = L.map('map').setView(HOTEL_CENTER, 14);
 
-  // Basemap: OpenStreetMap first (as in v1). If OSM refuses the tiles
-  // (e.g. page opened without a referrer), switch automatically to Esri.
   const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19
@@ -362,18 +365,12 @@
     }
   });
 
-
-  // ==========================================================
-  // LOCATION DATA
-  // Every value comes from locations.js. There are NO category
-  // defaults: a field that is empty is simply not shown.
-  // A trailing * on a value means "lower confidence - verify".
-  // ==========================================================
-
   function getFormattedLoc(loc) {
     const cats = (Array.isArray(loc.cats) && loc.cats.length) ? loc.cats : (loc.cat ? [loc.cat] : []);
+    const cleanName = String(loc.name || "").trim();
     return {
-      name: loc.name,
+      name: cleanName,
+      tier: detectTier(cleanName),
       cats: cats,
       mustSee: cats.includes(MUST_SEE),
       type: loc.type || "Requested",
@@ -436,7 +433,6 @@
       </div>`;
   }
 
-  // Render markers and popups.
   function loadMarkers() {
     rawLocations.forEach((raw, i) => {
       if (!raw || !raw.name || typeof raw.lat !== 'number' || typeof raw.lng !== 'number') {
@@ -458,6 +454,7 @@
         <div class="popup-title-container">
           <div class="popup-title">${escapeHTML(loc.name)}</div>
           <span class="badge-container">
+            ${tierBadgeHTML(loc.tier)}
             ${loc.mustSee ? '<span class="sidebar-badge badge-must">\u2605 Must See</span>' : ''}
             <span class="sidebar-badge ${typeBadgeClass}">${escapeHTML(loc.type)}</span>
           </span>
@@ -479,18 +476,12 @@
   }
 
   // ----- Sidebar grouping state -----
-  // Every category starts collapsed on launch.
-  const openCats = new Set();      // groups the user opened (normal mode)
-  const filterClosed = new Set();  // groups the user closed while a search/filter is active
-
-  // Set when the Requested/Suggested boxes change: groups then reset to collapsed,
-  // even if a search is active. Cleared again as soon as search/category changes.
+  const openCats = new Set();
+  const filterClosed = new Set();
   let suspendAutoExpand = false;
 
-  // Filtering never expands a category. Only its triangle controls expansion.
   function autoExpanding() { return false; }
 
-  // Expand all / Collapse all buttons: act on the groups currently shown.
   function setAllGroups(open) {
     const auto = autoExpanding();
     document.querySelectorAll('#sidebar-list .cat-group').forEach(group => {
@@ -502,8 +493,6 @@
     });
   }
 
-  // MUST SEE is deliberately first; every other category is alphabetized identically
-  // in the top picker and sidebar. Category colors remain sourced from locations.js.
   function categoryOrder() {
     const all = Object.keys(categoryColors);
     rawLocations.forEach(l => {
@@ -541,6 +530,7 @@
       ${sub ? `<div class="sidebar-sub">${sub}</div>` : ''}
       <div class="cat-chips">${chips}</div>
       <div class="badge-container">
+        ${tierBadgeHTML(d.tier)}
         ${d.mustSee ? '<span class="sidebar-badge badge-must">\u2605 Must See</span>' : ''}
         <span class="sidebar-badge ${typeBadgeClass}">${escapeHTML(d.type)}</span>
       </div>
@@ -557,8 +547,6 @@
       </div>
     `;
 
-    // Selecting a location centers the map and opens its popup; it does not
-    // expand/collapse the containing category. Category expansion is triangle-only.
     li.querySelector('.sidebar-title').style.cursor = 'pointer';
     li.querySelector('.sidebar-title').addEventListener('click', (event) => {
       event.stopPropagation();
@@ -573,8 +561,6 @@
     const countEl = document.getElementById('location-count');
     listEl.innerHTML = '';
     countEl.textContent = visibleItems.length;
-
-    const active = autoExpanding();
 
     const groups = new Map();
     categoryOrder().forEach(cat => groups.set(cat, []));
@@ -593,7 +579,6 @@
       if (items.length === 0) return;
 
       const color = (categoryColors[cat] && categoryColors[cat].color) || '#3b82f6';
-      // Groups remain collapsed until the user explicitly clicks their triangle.
       const isOpen = openCats.has(cat);
 
       const group = document.createElement('li');
@@ -642,7 +627,6 @@
     });
   }
 
-  // collapse === true when called from the Requested/Suggested checkboxes.
   function filterMarkers(collapse) {
     filterClosed.clear();
     suspendAutoExpand = (collapse === true);
@@ -652,13 +636,16 @@
     const showRequested = document.getElementById('chk-requested').checked;
     const showSuggested = document.getElementById('chk-suggested').checked;
     const mustOnly = document.getElementById('chk-must').checked;
+    const showSTier = document.getElementById('chk-s-tier').checked;
+    const showATier = document.getElementById('chk-a-tier').checked;
+    const anyTierSelected = showSTier || showATier;
 
     const visibleItems = [];
 
     markerStore.forEach(item => {
       const d = item.data;
       const searchable = [
-        d.name, d.cats.join(' '), d.type, d.neighborhood, d.tube, d.address,
+        d.name, d.tier || '', d.cats.join(' '), d.type, d.neighborhood, d.tube, d.address,
         d.setting, d.ambiance, d.reservations, d.hours, d.bestTime, d.worstTime, d.specialty
       ].join(" ").toLowerCase();
 
@@ -668,8 +655,12 @@
       const matchesType =
         (d.type === 'Requested' && showRequested) ||
         (d.type === 'Suggested' && showSuggested);
+      const matchesTier =
+        !anyTierSelected ||
+        (showSTier && d.tier === 'S-Tier') ||
+        (showATier && d.tier === 'A-Tier');
 
-      if (matchesSearch && matchesCat && matchesMust && matchesType) {
+      if (matchesSearch && matchesCat && matchesMust && matchesType && matchesTier) {
         if (!map.hasLayer(item.marker)) map.addLayer(item.marker);
         visibleItems.push(item);
       } else if (map.hasLayer(item.marker)) {
@@ -680,7 +671,6 @@
     updateSidebar(visibleItems);
   }
 
-  // Must See checkbox and the MUST SEE dropdown entry behave the same way.
   function mustChanged() {
     const sel = document.getElementById('category-select');
     const on = document.getElementById('chk-must').checked;
@@ -688,6 +678,7 @@
     if (!on && sel.value === MUST_SEE) sel.value = 'ALL';
     filterMarkers(true);
   }
+
   function catChanged() {
     const sel = document.getElementById('category-select');
     const box = document.getElementById('chk-must');
@@ -702,6 +693,8 @@
     document.getElementById('chk-requested').checked = true;
     document.getElementById('chk-suggested').checked = true;
     document.getElementById('chk-must').checked = false;
+    document.getElementById('chk-s-tier').checked = false;
+    document.getElementById('chk-a-tier').checked = false;
     filterMarkers();
 
     if (userMarker) {
@@ -758,7 +751,6 @@
       () => alert("Unable to retrieve your current location. Please check GPS permissions.")
     );
   }
-
 
   // ----- About dialog -----
   function formatRevisionDate(s) {
@@ -822,9 +814,6 @@
     window.addEventListener('resize', () => map.invalidateSize({ pan:false }));
   })();
 
-
-  // Approximate UK land envelope with Ireland excluded; GPS is used only when
-  // the reported point falls within this UK test. GPS failures fall back to hotel.
   function isWithinUK(lat, lng) {
     const inGreatBritain = lat >= 49.8 && lat <= 59.5 && lng >= -6.5 && lng <= 1.9;
     const inNorthernIreland = lat >= 54.0 && lat <= 55.35 && lng >= -8.2 && lng <= -5.3;
